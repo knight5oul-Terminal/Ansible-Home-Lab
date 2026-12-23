@@ -1,0 +1,13 @@
+---
+# Check disk usage on the target VM using df -h
+- hosts: target
+  gather_facts: true
+
+  tasks:
+    - name: Display disk space
+      ansible.builtin.command: df -h
+      register: disk_result # Save command output for the next task
+
+    - name: Show disk information
+      ansible.builtin.debug:
+        var: disk_result.stdout_lines

@@ -1,0 +1,23 @@
+---
+
+- name: Create user Davidson
+  hosts: target
+  become: true
+
+
+  vars_prompt:
+    - name: davidson_password
+      prompt: "Enter Davidson's password"
+      private: true
+      confirm: true
+
+  tasks:
+    - name: Create Davidson account
+      ansible.builtin.user:
+        name: davidson
+        password: "{{ davidson_password | password_hash('sha512') }}"
+        shell: /bin/bash
+        create_home: true
+        state: present
+
+

@@ -1,0 +1,26 @@
+---
+
+- name: Install Apache2 on default port 80
+  hosts: target
+  become: true
+
+
+  tasks:
+    - name: Install Apache2
+      ansible.builtin.apt:
+        name: apache2
+        state: present
+        update_cache: true
+
+
+    - name: Allow HTTP port on UFW
+      community.general.ufw:
+        rule: allow
+        port: "80"
+        proto: tcp
+
+    - name: Ensure apache2 is started and enabled
+      ansible.builtin.service:
+        name: apache2
+        state: started
+        enabled: true

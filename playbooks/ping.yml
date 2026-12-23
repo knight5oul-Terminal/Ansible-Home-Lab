@@ -1,0 +1,8 @@
+---
+# Quick connectivity check against the target VM
+- hosts: target
+  gather_facts: false # Skip collecting system facts for a faster check
+
+  tasks:
+    - name: Check target availability
+      ansible.builtin.ping:

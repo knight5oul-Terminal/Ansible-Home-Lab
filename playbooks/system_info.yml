@@ -1,0 +1,9 @@
+---
+# Collect and print Ansible facts from the target VM
+- hosts: target
+  gather_facts: true
+
+  tasks:
+    - name: Display system information
+      ansible.builtin.debug:
+        var: ansible_facts
