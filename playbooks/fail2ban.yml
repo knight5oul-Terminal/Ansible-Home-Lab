@@ -1,0 +1,58 @@
+---
+# Playbook: Minimal Fail2ban setup for Debian target VMs
+- name: Install and configure Fail2ban for SSH
+  hosts: target        # Matches the group name in your inventory file
+  become: true         # Runs tasks with sudo privileges
+
+  tasks:
+    # 1. Install the fail2ban package using apt
+    - name: Install fail2ban
+      ansible.builtin.apt:
+        name: fail2ban
+        state: present
+        cache_valid_time: 3600  # Avoids running apt update every single time
+
+    # 2. Write a minimal jail file specifically for SSH protection.
+    # Comments stay on their own lines because Fail2ban treats inline '#' as part of a value.
+    - name: Create SSH jail config
+      ansible.builtin.copy:
+        dest: /etc/fail2ban/jail.d/sshd-lab.local
+        mode: "0644"
+        content: |
+          [sshd]
+          enabled = true
+          backend = systemd
+          maxretry = 4
+          findtime = 10m
+          bantime = 1h
+          ignoreip = 127.0.0.1/8 ::1 192.168.1.13/32
+      notify: Restart fail2ban
+
+    # 3. Ensure the service is running now and starts automatically on boot
+    - name: Start and enable fail2ban
+      ansible.builtin.service:
+        name: fail2ban
+        state: started
+        enabled: true
+
+    # 4. Run pending handlers right now before verifying the jail status
+    - name: Apply config changes immediately
+      ansible.builtin.meta: flush_handlers
+
+    # 5. Confirm the sshd jail is active and check its counters
+    - name: Verify sshd jail status
+      ansible.builtin.command: fail2ban-client status sshd
+      register: f2b_status     # Save command output for debugging
+      changed_when: false      # Read-only check; keep repeat runs idempotent
+
+    # 6. Print the jail status lines to the terminal
+    - name: Show sshd jail status
+      ansible.builtin.debug:
+        var: f2b_status.stdout_lines
+
+  # Handlers run only when notified by a task that changed state
+  handlers:
+    - name: Restart fail2ban
+      ansible.builtin.service:
+        name: fail2ban
+        state: restarted
